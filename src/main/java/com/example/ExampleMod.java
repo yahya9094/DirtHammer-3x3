@@ -12,6 +12,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -52,6 +53,19 @@ public class ExampleMod implements ModInitializer {
     private static final String UPGRADE_KEY = "dirt_3x3_upgraded";
     private static final String LORE_TEXT = "★ حفاری 3×3 (ارتقا یافته با خاک)";
     private static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir().resolve("dirthammer.properties");
+
+    // بلاک‌های کاربردی، ایستگاه‌های کاری و خاص که نباید باعث حفاری ۳×۳ شوند یا در اثر ۳×۳ شکسته شوند
+    private static final Set<String> EXCLUDED_BLOCK_PATHS = Set.of(
+            "stonecutter", "grindstone", "smithing_table", "cartography_table",
+            "loom", "crafting_table", "fletching_table",
+            "lodestone", "respawn_anchor", "composter",
+            "piston", "sticky_piston", "piston_head", "moving_piston",
+            "observer", "redstone_lamp", "lever", "lightning_rod",
+            "lantern", "soul_lantern", "chain", "iron_chain", "iron_bars",
+            "pointed_dripstone", "budding_amethyst", "amethyst_cluster",
+            "large_amethyst_bud", "medium_amethyst_bud", "small_amethyst_bud",
+            "dirt_path", "farmland", "dragon_egg", "turtle_egg", "sniffer_egg"
+    );
 
     // وضعیت فعال یا غیرفعال بودن ماد (ذخیره در فایل تنظیمات)
     private static volatile boolean modEnabled = true;
@@ -396,8 +410,13 @@ public class ExampleMod implements ModInitializer {
 
     /**
      * بررسی مجاز بودن ابزار برای کندن بلاک بدون نابود کردن آیتم‌های آن
+     * و جلوگیری از فعال شدن ۳×۳ روی بلاک‌های کاربردی مثل انویل، کوره و غیره
      */
     private static boolean canToolMineBlock(ItemStack tool, BlockState state) {
+        if (isExcludedFunctionalBlock(state)) {
+            return false;
+        }
+
         if (tool.is(ItemTags.PICKAXES)) {
             if (!state.is(BlockTags.MINEABLE_WITH_PICKAXE) && !tool.isCorrectToolForDrops(state)) {
                 return false;
@@ -413,6 +432,42 @@ public class ExampleMod implements ModInitializer {
         }
 
         return false;
+    }
+
+    /**
+     * تشخیص تمام بلاک‌های کاربردی، ذخیره‌سازی، رداستونی و خاص (مثل انویل، کوره، چست، اسپاونر، ریل و...)
+     */
+    private static boolean isExcludedFunctionalBlock(BlockState state) {
+        // تمام بلاک‌های دارای BlockEntity (کوره، بلاست فرنس، اسموکر، چست، شالکر، هاپر، اسپاونر، اینچنتینگ تیبل، بیکن، بروئینگ استند و...)
+        if (state.hasBlockEntity()) {
+            return true;
+        }
+
+        // دسته‌های استاندارد بلاک‌های کاربردی، مکانیکی و ریل‌ها
+        if (state.is(BlockTags.ANVIL)
+                || state.is(BlockTags.CAULDRONS)
+                || state.is(BlockTags.RAILS)
+                || state.is(BlockTags.DOORS)
+                || state.is(BlockTags.TRAPDOORS)
+                || state.is(BlockTags.BUTTONS)
+                || state.is(BlockTags.PRESSURE_PLATES)
+                || state.is(BlockTags.SHULKER_BOXES)) {
+            return true;
+        }
+
+        // بررسی نام شناسه بلاک برای ابزارها و اجزای بدون BlockEntity (مثل کرفتینگ تیبل، استون‌کاتر، پیستون، فانوس، زنجیر و...)
+        String path = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+        if (EXCLUDED_BLOCK_PATHS.contains(path)) {
+            return true;
+        }
+
+        return path.endsWith("_anvil")
+                || path.endsWith("_cauldron")
+                || path.endsWith("_lantern")
+                || path.endsWith("_chain")
+                || path.endsWith("_bars")
+                || path.endsWith("_bulb")
+                || path.endsWith("_rail");
     }
 
     public static boolean isModEnabled() {
