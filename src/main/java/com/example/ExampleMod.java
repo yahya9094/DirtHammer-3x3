@@ -2,6 +2,7 @@ package com.example;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -100,6 +101,9 @@ public class ExampleMod implements ModInitializer {
     public void onInitialize() {
         // بارگذاری وضعیت روشن/خاموش ماد از فایل تنظیمات
         loadConfig();
+
+        // همگام‌سازی مجدد تنظیمات هنگام ورود به دنیا (در صورت تغییر از منوی اصلی در My Mod)
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> loadConfig());
 
         // دستور کمکی /dirthammer در چت برای روشن و خاموش کردن سریع ماد
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
