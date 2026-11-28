@@ -5,6 +5,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.screens.Screen;
@@ -20,6 +21,11 @@ public class ExampleModClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        // اگر بخش یکپارچه My Mod نصب باشد، دکمه تکراری در Options ساخته نمی‌شود
+        if (FabricLoader.getInstance().isModLoaded("mymod")) {
+            return;
+        }
+
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof OptionsScreen) {
                 // در Fabric API 26.3 نام متد getButtons به getWidgets تغییر کرده است
