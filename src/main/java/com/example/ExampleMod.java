@@ -1,10 +1,6 @@
 package com.example;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
@@ -12,13 +8,6 @@ import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Options;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.CycleButton;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.OptionsScreen;
-import net.minecraft.client.gui.screens.options.OptionsSubScreen;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -97,11 +86,6 @@ public class ExampleMod implements ModInitializer {
     public void onInitialize() {
         // بارگذاری وضعیت روشن/خاموش ماد از فایل تنظیمات
         loadConfig();
-
-        // اضافه کردن دکمه تنظیمات در منوی Options بازی (سمت کلاینت)
-        if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
-            ClientSetup.init();
-        }
 
         // دستور کمکی /dirthammer در چت برای روشن و خاموش کردن سریع ماد
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
@@ -470,46 +454,6 @@ public class ExampleMod implements ModInitializer {
                 props.store(out, "DirtHammer 3x3 Configuration");
             }
         } catch (Exception ignored) {
-        }
-    }
-
-    /**
-     * افزودن دکمه «DirtHammer 3x3...» در بالای صفحه Options (تنظیمات) ماینکرفت
-     */
-    @Environment(EnvType.CLIENT)
-    private static class ClientSetup {
-        static void init() {
-            ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
-                if (screen instanceof OptionsScreen) {
-                    Screens.getButtons(screen).add(
-                            Button.builder(Component.literal("DirtHammer 3x3..."), button ->
-                                    client.gui.setScreen(new DirtHammerOptionsScreen(screen, client.options))
-                            ).bounds(scaledWidth - 134, 6, 128, 20).build()
-                    );
-                }
-            });
-        }
-    }
-
-    /**
-     * صفحه تنظیمات اختصاصی DirtHammer 3x3 داخل منوی Options بازی
-     */
-    @Environment(EnvType.CLIENT)
-    private static class DirtHammerOptionsScreen extends OptionsSubScreen {
-        private static final Component TITLE = Component.literal("تنظیمات DirtHammer 3x3");
-
-        DirtHammerOptionsScreen(final Screen lastScreen, final Options options) {
-            super(lastScreen, options, TITLE);
-        }
-
-        @Override
-        protected void addOptions() {
-            List<AbstractWidget> widgets = new ArrayList<>();
-            widgets.add(
-                    CycleButton.onOffBuilder(ExampleMod.isModEnabled())
-                            .create(Component.literal("ماد DirtHammer"), (button, value) -> ExampleMod.setModEnabled(value))
-            );
-            this.list.addSmall(widgets);
         }
     }
 }
